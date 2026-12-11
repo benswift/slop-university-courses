@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { entrySchema } from "../src/lib/catalogue";
+import { entrySchema } from "../src/lib/catalogue.ts";
 
 // Card artwork for the register, captured rather than hotlinked.
 //

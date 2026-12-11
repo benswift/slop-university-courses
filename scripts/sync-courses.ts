@@ -6,7 +6,7 @@ import {
   entrySchema,
   sourceSchema,
   validateCatalogue,
-} from "../src/lib/catalogue";
+} from "../src/lib/catalogue.ts";
 
 const sourcesPath = resolve("src/data/sources.json");
 const outputPath = resolve("src/data/catalogue.json");
