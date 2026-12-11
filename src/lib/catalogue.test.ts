@@ -40,6 +40,25 @@ describe("catalogue contract", () => {
     expect(validateCatalogue([candidate()]).entries[0]?.feed.timezone).toBe("Australia/Canberra");
   });
 
+  it("validates nodes and edges on fetch but does not store them", () => {
+    const { entries } = validateCatalogue([candidate()]);
+    expect(entries[0]?.feed).not.toHaveProperty("nodes");
+    expect(entries[0]?.feed).not.toHaveProperty("edges");
+
+    const broken = candidate("SLOP3003");
+    broken.feed = { ...feed("SLOP3003"), nodes: "nope" };
+    expect(validateCatalogue([broken]).rejected).toHaveLength(1);
+  });
+
+  it("accepts a stored feed reused after a 304", () => {
+    const { nodes: _nodes, edges: _edges, ...stored } = feed();
+    const { entries, rejected } = validateCatalogue([
+      candidate("SLOP2713", { feed: stored, stored: true }),
+    ]);
+    expect(rejected).toEqual([]);
+    expect(entries[0]?.feed).toEqual(stored);
+  });
+
   it("keeps the source and etag alongside the feed", () => {
     const { entries } = validateCatalogue([candidate("SLOP2713", { etag: '"abc"' })]);
     expect(entries[0]?.sourceUrl).toBe("https://example.test/SLOP2713");

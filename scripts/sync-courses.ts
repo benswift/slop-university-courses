@@ -35,7 +35,13 @@ const results = await Promise.all(
       // 304: the body we already hold is still current, so reuse it verbatim.
       if (response.status === 304 && previous) {
         return {
-          candidate: { apiUrl, sourceUrl, etag: previous.etag, feed: previous.feed },
+          candidate: {
+            apiUrl,
+            sourceUrl,
+            etag: previous.etag,
+            feed: previous.feed,
+            stored: true,
+          },
           reused: true,
         };
       }

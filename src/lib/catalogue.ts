@@ -35,6 +35,16 @@ export const courseSchema = z.strictObject({
   edges: z.array(z.unknown()),
 });
 
+// What the catalogue stores of a feed: everything the site reads. `nodes` and
+// `edges` (the course's content graph) are validated on fetch but not kept,
+// since nothing here renders them and they are most of the feed's bytes.
+export const storedCourseSchema = courseSchema.omit({ nodes: true, edges: true });
+
+// A fetched feed is validated whole, then reduced to the stored shape.
+const fetchedCourseSchema = courseSchema.transform(
+  ({ nodes: _nodes, edges: _edges, ...rest }) => rest,
+);
+
 export const sourceSchema = z.strictObject({
   apiUrl: z.url(),
   sourceUrl: z.url(),
@@ -53,10 +63,10 @@ export const entrySchema = z.strictObject({
   sourceUrl: z.url(),
   agent: z.boolean().optional(),
   etag: z.string().optional(),
-  feed: courseSchema,
+  feed: storedCourseSchema,
 });
 
-export type CourseFeed = z.infer<typeof courseSchema>;
+export type CourseFeed = z.infer<typeof storedCourseSchema>;
 export type CourseSource = z.infer<typeof sourceSchema>;
 export type CatalogueEntry = z.infer<typeof entrySchema>;
 
@@ -66,6 +76,8 @@ export interface Candidate {
   agent?: boolean;
   etag?: string;
   feed: unknown;
+  /** The feed is a stored projection reused after a 304, not a fresh body. */
+  stored?: boolean;
 }
 
 export interface Rejection {
@@ -89,8 +101,8 @@ export function validateCatalogue(candidates: Candidate[]): {
   const rejected: Rejection[] = [];
   const claimed = new Map<string, string>();
 
-  for (const { apiUrl, sourceUrl, agent, etag, feed } of candidates) {
-    const parsed = courseSchema.safeParse(feed);
+  for (const { apiUrl, sourceUrl, agent, etag, feed, stored } of candidates) {
+    const parsed = (stored ? storedCourseSchema : fetchedCourseSchema).safeParse(feed);
     if (!parsed.success) {
       const reason = parsed.error.issues
         .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
