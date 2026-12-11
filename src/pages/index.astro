@@ -207,8 +207,7 @@ const courses = catalogueData as CatalogueEntry[];
 
     for (const button of root.querySelectorAll<HTMLButtonElement>("[data-fave]")) {
       paintFave(button);
-      // The direct call and astro:page-load both fire on first paint, so
-      // without this guard every heart would get two listeners from the start.
+      // setup() re-runs on storage events; bind each heart once.
       if (button.dataset.bound) continue;
       button.dataset.bound = "true";
       button.addEventListener("click", () => {
@@ -243,12 +242,7 @@ const courses = catalogueData as CatalogueEntry[];
     apply();
   };
 
-  // The theme mounts Astro's ClientRouter, so a module script runs once per
-  // document and never again across client-side navigations. Re-running setup
-  // on astro:page-load (which also fires on first load) is what keeps the
-  // hearts and filters alive on the way back from the builder.
   setup();
-  document.addEventListener("astro:page-load", setup);
 
   // Another tab's toggle is the same viewer's list. Registered at module
   // scope, where it is bound once for the life of the document.

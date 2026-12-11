@@ -332,16 +332,7 @@ const levelLabel = (level: number) => `${level}000-level`;
     render();
   };
 
-  // The theme mounts Astro's ClientRouter, so a module script runs once per
-  // document and never again across client-side navigations. Binding on
-  // astro:page-load (which also fires on first load) is what keeps the page
-  // alive on the way back from the register; the guard above stops the first
-  // paint binding twice.
   setup();
-  document.addEventListener("astro:page-load", () => {
-    shared = null;
-    setup();
-  });
 
   // Another tab editing the same program is the same viewer.
   window.addEventListener("storage", (event) => {
