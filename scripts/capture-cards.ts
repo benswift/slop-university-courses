@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { entrySchema } from "../src/lib/catalogue.ts";
+import { ogImage } from "../src/lib/og-image.ts";
 
 // Card artwork for the register, captured rather than hotlinked.
 //
@@ -20,8 +21,6 @@ const cataloguePath = resolve("src/data/catalogue.json");
 // One hung origin must not stall the run: each request gets its own deadline,
 // and a timeout lands in the same catch as any other fetch error.
 const timeout = () => AbortSignal.timeout(15_000);
-
-const OG_IMAGE = /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i;
 
 const entries = entrySchema
   .array()
@@ -51,7 +50,7 @@ await Promise.all(
     const page = entry.apiUrl.replace(/api\/index\.json$/, "");
     try {
       const html = await fetch(page, { signal: timeout() }).then((r) => (r.ok ? r.text() : ""));
-      const url = OG_IMAGE.exec(html)?.[1];
+      const url = ogImage(html);
       if (!url) {
         missing.push(code);
         return;
