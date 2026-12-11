@@ -15,4 +15,8 @@ minimumReleaseAgeExclude:
 # eslint 10.14 and @eslint/config-array 0.23 (via @e18e/eslint-plugin and
 # eslint-plugin-unused-imports) pin ^10; drop once they allow >=11.0.1.
 overrides:
+  # svgo 4.1 (via astro) pins css-what ^7 directly and through css-select 6
+  # (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, GHSA-4x64-245j-54h4, fixed in
+  # 8.1.0). 8.x is 7.x made ESM-only. Drop once svgo allows >=8.1.0.
+  css-what: ^8.1.0
   minimatch: ^11.0.1
