@@ -31,6 +31,9 @@ const results = await Promise.all(
     try {
       const response = await fetch(apiUrl, {
         headers: previous?.etag ? { "If-None-Match": previous.etag } : {},
+        // One hung origin must not stall the run; a timeout is caught below as
+        // that host's failure, like any other fetch error.
+        signal: AbortSignal.timeout(15_000),
       });
       // 304: the body we already hold is still current, so reuse it verbatim.
       if (response.status === 304 && previous) {

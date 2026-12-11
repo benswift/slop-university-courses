@@ -17,6 +17,10 @@ import { entrySchema } from "../src/lib/catalogue.ts";
 const cardsDir = resolve("src/assets/cards");
 const cataloguePath = resolve("src/data/catalogue.json");
 
+// One hung origin must not stall the run: each request gets its own deadline,
+// and a timeout lands in the same catch as any other fetch error.
+const timeout = () => AbortSignal.timeout(15_000);
+
 const OG_IMAGE = /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i;
 
 const entries = entrySchema
@@ -46,13 +50,13 @@ await Promise.all(
     // The landing page, which is what the stub sends a visitor to.
     const page = entry.apiUrl.replace(/api\/index\.json$/, "");
     try {
-      const html = await fetch(page).then((r) => (r.ok ? r.text() : ""));
+      const html = await fetch(page, { signal: timeout() }).then((r) => (r.ok ? r.text() : ""));
       const url = OG_IMAGE.exec(html)?.[1];
       if (!url) {
         missing.push(code);
         return;
       }
-      const image = await fetch(url);
+      const image = await fetch(url, { signal: timeout() });
       if (!image.ok) {
         missing.push(code);
         return;
