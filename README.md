@@ -17,6 +17,12 @@ it. The build-time schema that produces a feed lives in the course author's own
 repo and can be edited there, so nothing upstream can be treated as a
 guarantee.
 
+A feed that cannot be fetched is different: a timeout, network error, 5xx or
+non-JSON body is retried up to three times, and if it still fails the sync
+exits non-zero naming the host and the reason, without writing anything. The
+committed catalogue (and so the live site) keeps that host's courses until the
+host is back. A 4xx is reported without retries.
+
 Each entry keeps the ETag it was served with, so a sync revalidates with a
 conditional request and reuses the body on a 304. The catalogue file is left
 untouched when nothing changed, which is what keeps a no-op sync from

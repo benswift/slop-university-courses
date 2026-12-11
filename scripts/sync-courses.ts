@@ -7,6 +7,7 @@ import {
   sourceSchema,
   validateCatalogue,
 } from "../src/lib/catalogue.ts";
+import { assertAllFetched, fetchFeed } from "../src/lib/fetch-feed.ts";
 
 const sourcesPath = resolve("src/data/sources.json");
 const outputPath = resolve("src/data/catalogue.json");
@@ -23,44 +24,20 @@ const cached = new Map<string, CatalogueEntry>(
     .map((entry) => [entry.apiUrl, entry]),
 );
 
-type Fetched = { candidate: Candidate; reused: boolean } | { apiUrl: string; error: string };
-
 const results = await Promise.all(
-  sources.map(async ({ apiUrl, sourceUrl, agent }): Promise<Fetched> => {
-    const previous = cached.get(apiUrl);
-    try {
-      const response = await fetch(apiUrl, {
-        headers: previous?.etag ? { "If-None-Match": previous.etag } : {},
-        // One hung origin must not stall the run; a timeout is caught below as
-        // that host's failure, like any other fetch error.
-        signal: AbortSignal.timeout(15_000),
-      });
-      // 304: the body we already hold is still current, so reuse it verbatim.
-      if (response.status === 304 && previous) {
-        return {
-          candidate: {
-            apiUrl,
-            sourceUrl,
-            etag: previous.etag,
-            feed: previous.feed,
-            stored: true,
-          },
-          reused: true,
-        };
-      }
-      if (!response.ok) return { apiUrl, error: `${response.status} ${response.statusText}` };
-      const etag = response.headers.get("etag") ?? undefined;
-      return {
-        candidate: { apiUrl, sourceUrl, agent, etag, feed: await response.json() },
-        reused: false,
-      };
-    } catch (error) {
-      return { apiUrl, error: error instanceof Error ? error.message : String(error) };
-    }
-  }),
+  sources.map((source) => fetchFeed(source, cached.get(source.apiUrl))),
 );
 
-const unreachable = results.filter((r): r is { apiUrl: string; error: string } => "error" in r);
+// A host that cannot be reached would otherwise drop its courses from the
+// written catalogue. Fail before writing, so the committed catalogue and the
+// live site keep the last good copy.
+try {
+  assertAllFetched(results);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+}
+
 const fetched = results.filter(
   (r): r is { candidate: Candidate; reused: boolean } => "candidate" in r,
 );
@@ -81,5 +58,4 @@ const reused = fetched.filter((r) => r.reused).length;
 console.log(
   `${entries.length} course${entries.length === 1 ? "" : "s"} (${reused} unchanged, ${fetched.length - reused} refetched); catalogue ${changed ? "updated" : "unchanged"}.`,
 );
-for (const { apiUrl, error } of unreachable) console.log(`  unreachable: ${apiUrl} -> ${error}`);
 for (const { apiUrl, reason } of rejected) console.log(`  rejected:    ${apiUrl} -> ${reason}`);
