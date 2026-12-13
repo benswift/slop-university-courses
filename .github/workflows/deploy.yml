@@ -7,8 +7,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -32,20 +30,21 @@ jobs:
         uses: actions/cache@v6.1.0
         with:
           path: ${{ env.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          key: ${{ runner.os }}-pnpm-v2-${{ hashFiles('pnpm-lock.yaml', 'mise.lock') }}
 
       - name: Cache Astro image optimisation
         uses: actions/cache@v6.1.0
         with:
           path: node_modules/.astro
-          key: ${{ runner.os }}-astro-${{ github.sha }}
+          key: ${{ runner.os }}-astro-${{ hashFiles('pnpm-lock.yaml', 'astro.config.ts', 'src/assets/**') }}
           restore-keys: |
             ${{ runner.os }}-astro-
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Format check
+        run: pnpm run format:check
 
       # Typecheck before lint: astro check generates the .astro/ types that
       # oxlint's type-aware rules resolve CollectionEntry against.
@@ -54,9 +53,6 @@ jobs:
 
       - name: Lint
         run: pnpm run lint
-
-      - name: Format check
-        run: pnpm run format:check
 
       - name: Test
         run: pnpm run test
@@ -70,6 +66,9 @@ jobs:
           path: dist
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
