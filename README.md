@@ -8,6 +8,21 @@ versioned `/api/index.json` that every published SlopU course site emits.
 `pnpm catalogue:sync` refreshes the checked-in catalogue, then the normal
 typecheck/test/lint/format/build suite runs over the result.
 
+## Working on it
+
+```sh
+mise exec -- pnpm install
+mise exec -- pnpm dev
+mise exec -- pnpm catalogue:sync   # fetch the feeds, then capture the course cards
+
+# what CI checks
+mise exec -- pnpm typecheck
+mise exec -- pnpm lint
+mise exec -- pnpm format:check
+mise exec -- pnpm test
+mise exec -- pnpm build
+```
+
 ## How the sync behaves
 
 Feeds are validated per course, not as a batch: a malformed feed, a relaxed
@@ -54,7 +69,8 @@ render it through `textContent`, an input `value` or `URLSearchParams`.
 
 ## Canonical URLs
 
-`https://courses.slop.university/SLOPxxxx/` is reserved as each course's
-canonical URL, and published course sites already emit it in their feed. Serving
-the complete course sites at those paths needs an origin mirror or reverse
-proxy; until that exists the plan is a static redirect stub per course.
+`https://courses.slop.university/SLOPxxxx/` is each course's canonical URL, and
+published course sites emit it in their feed. The page there redirects to the
+course's own site; `src/pages/[code].astro` builds one per course. Serving the
+complete course sites at those paths would need an origin mirror or reverse
+proxy.
