@@ -74,3 +74,8 @@ published course sites emit it in their feed. The page there redirects to the
 course's own site; `src/pages/[code].astro` builds one per course. Serving the
 complete course sites at those paths would need an origin mirror or reverse
 proxy.
+
+## Licence
+
+The code is [MIT](LICENSE) licensed. The site's content is under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
