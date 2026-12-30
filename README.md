@@ -25,37 +25,32 @@ mise exec -- pnpm build
 
 ## How the sync behaves
 
-Feeds are validated per course, not as a batch: a malformed feed, a relaxed
-field bound or a duplicate `SLOPxxxx` code costs that one course and is reported
-with a reason, rather than taking the whole cohort's catalogue with it. The
-build-time schema that produces a feed lives in the course author's own repo and
-can be edited there, so nothing upstream can be treated as a guarantee.
+Each course's feed is validated separately, because course authors can edit the
+schema in their own repos. A malformed feed, a relaxed field bound or a
+duplicate `SLOPxxxx` code drops that one course and is reported with a reason.
 
-A feed that cannot be fetched is different: a timeout, network error, 5xx or
-non-JSON body is retried up to three times, and if it still fails the sync exits
-non-zero naming the host and the reason, without writing anything. The committed
-catalogue (and so the live site) keeps that host's courses until the host is
-back. A 4xx is reported without retries.
+If a feed can't be fetched (a timeout, network error, 5xx or non-JSON body), the
+sync tries up to three times. If it still fails, the sync exits non-zero, naming
+the host and the reason, and writes nothing. The committed catalogue (and so the
+live site) keeps that host's courses until the host is back. A 4xx is reported
+without retries.
 
 Each entry keeps the ETag it was served with, so a sync revalidates with a
-conditional request and reuses the body on a 304. The catalogue file is left
-untouched when nothing changed, which is what keeps a no-op sync from generating
-a commit, a rebuild and a deploy.
+conditional request and reuses the body on a 304. If nothing changed, the
+catalogue file isn't written, so there's no commit, rebuild or deploy.
 
-Feeds carry a `schemaVersion`. The shape is emitted by
-`astro-course-university`, so that package --- not this repo --- is where the
-contract actually lives; a field added there must be declared here or the strict
-parse will reject every feed at once.
+Feeds have a `schemaVersion`, and `astro-course-university` defines their shape.
+A field added there must be declared here too, or the strict parse rejects every
+feed.
 
 ## The program builder
 
 `/program/` assembles the courses a visitor has hearted into a program, checks
 it against the award rules, and hands back a shareable link.
 
-The rules live in `src/lib/program.ts` as data, so changing what constitutes a
-program is one edit there: an undergraduate program is two courses at each of
-levels 1-4, a masters two at each of 6 and 8. Level 7 is legal in the feed
-schema but has no courses, and counts toward neither.
+The rules are data in `src/lib/program.ts`: an undergraduate program is two
+courses at each of levels 1-4, a masters two at each of 6 and 8. Level 7 is
+legal in the feed schema but has no courses, and counts toward neither.
 
 A selection travels in the URL as `?p=1007.1039.1101` --- the codes with the
 redundant `SLOP` dropped --- alongside an optional `?n=` naming the program.
@@ -63,9 +58,9 @@ Both pages read an incoming `?p=`: the builder offers to save it, the register
 previews it. Neither writes to `localStorage` until the visitor asks, so opening
 someone else's link never overwrites your own program.
 
-The name is attacker-controlled display text. `sanitiseName` strips control,
-bidi and zero-width characters and caps the length, and the pages only ever
-render it through `textContent`, an input `value` or `URLSearchParams`.
+Anyone can put any name in a link, so `sanitiseName` strips control, bidi and
+zero-width characters and caps the length, and the pages only ever render it
+through `textContent`, an input `value` or `URLSearchParams`.
 
 ## Canonical URLs
 
