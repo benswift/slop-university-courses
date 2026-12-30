@@ -11,27 +11,26 @@ typecheck/test/lint/format/build suite runs over the result.
 ## How the sync behaves
 
 Feeds are validated per course, not as a batch: a malformed feed, a relaxed
-field bound or a duplicate `SLOPxxxx` code costs that one course and is
-reported with a reason, rather than taking the whole cohort's catalogue with
-it. The build-time schema that produces a feed lives in the course author's own
-repo and can be edited there, so nothing upstream can be treated as a
-guarantee.
+field bound or a duplicate `SLOPxxxx` code costs that one course and is reported
+with a reason, rather than taking the whole cohort's catalogue with it. The
+build-time schema that produces a feed lives in the course author's own repo and
+can be edited there, so nothing upstream can be treated as a guarantee.
 
 A feed that cannot be fetched is different: a timeout, network error, 5xx or
-non-JSON body is retried up to three times, and if it still fails the sync
-exits non-zero naming the host and the reason, without writing anything. The
-committed catalogue (and so the live site) keeps that host's courses until the
-host is back. A 4xx is reported without retries.
+non-JSON body is retried up to three times, and if it still fails the sync exits
+non-zero naming the host and the reason, without writing anything. The committed
+catalogue (and so the live site) keeps that host's courses until the host is
+back. A 4xx is reported without retries.
 
 Each entry keeps the ETag it was served with, so a sync revalidates with a
 conditional request and reuses the body on a 304. The catalogue file is left
-untouched when nothing changed, which is what keeps a no-op sync from
-generating a commit, a rebuild and a deploy.
+untouched when nothing changed, which is what keeps a no-op sync from generating
+a commit, a rebuild and a deploy.
 
 Feeds carry a `schemaVersion`. The shape is emitted by
 `astro-course-university`, so that package --- not this repo --- is where the
-contract actually lives; a field added there must be declared here or the
-strict parse will reject every feed at once.
+contract actually lives; a field added there must be declared here or the strict
+parse will reject every feed at once.
 
 ## The program builder
 
@@ -46,8 +45,8 @@ schema but has no courses, and counts toward neither.
 A selection travels in the URL as `?p=1007.1039.1101` --- the codes with the
 redundant `SLOP` dropped --- alongside an optional `?n=` naming the program.
 Both pages read an incoming `?p=`: the builder offers to save it, the register
-previews it. Neither writes to `localStorage` until the visitor asks, so
-opening someone else's link never overwrites your own program.
+previews it. Neither writes to `localStorage` until the visitor asks, so opening
+someone else's link never overwrites your own program.
 
 The name is attacker-controlled display text. `sanitiseName` strips control,
 bidi and zero-width characters and caps the length, and the pages only ever
@@ -56,6 +55,6 @@ render it through `textContent`, an input `value` or `URLSearchParams`.
 ## Canonical URLs
 
 `https://courses.slop.university/SLOPxxxx/` is reserved as each course's
-canonical URL, and published course sites already emit it in their feed.
-Serving the complete course sites at those paths needs an origin mirror or
-reverse proxy; until that exists the plan is a static redirect stub per course.
+canonical URL, and published course sites already emit it in their feed. Serving
+the complete course sites at those paths needs an origin mirror or reverse
+proxy; until that exists the plan is a static redirect stub per course.
