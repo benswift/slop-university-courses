@@ -4,24 +4,22 @@ The "programs and courses" register at
 [courses.slop.university](https://courses.slop.university), built from the
 versioned `/api/index.json` that every published SlopU course site emits.
 
-`src/data/sources.json` is the publication registry. `pnpm catalogue:sync`
-refreshes the checked-in catalogue, then the normal
-typecheck/test/lint/format/build suite runs over the result.
-
-## Working on it
+## Setup
 
 ```sh
 mise exec -- pnpm install
 mise exec -- pnpm dev
-mise exec -- pnpm catalogue:sync   # fetch the feeds, then capture the course cards
-
-# what CI checks
-mise exec -- pnpm typecheck
-mise exec -- pnpm lint
-mise exec -- pnpm format:check
-mise exec -- pnpm test
-mise exec -- pnpm build
 ```
+
+## Usage
+
+```sh
+mise exec -- pnpm catalogue:sync   # fetch the feeds, then capture the course cards
+```
+
+`src/data/sources.json` is the publication registry. `pnpm catalogue:sync`
+refreshes the checked-in catalogue, then the normal
+typecheck/test/lint/format/build suite runs over the result.
 
 ## How the sync behaves
 
@@ -68,6 +66,18 @@ published course sites emit it in their feed. The page there redirects to the
 course's own site; `src/pages/[code].astro` builds one per course. Serving the
 complete course sites at those paths would need an origin mirror or reverse
 proxy.
+
+## Development
+
+CI checks:
+
+```sh
+mise exec -- pnpm typecheck
+mise exec -- pnpm lint
+mise exec -- pnpm format:check
+mise exec -- pnpm test
+mise exec -- pnpm build
+```
 
 ## Licence
 
