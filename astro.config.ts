@@ -1,4 +1,3 @@
-import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 import universityTheme from "astro-theme-university";
 
@@ -17,6 +16,5 @@ export default defineConfig({
       llmsTxt: true,
       search: false,
     }),
-    sitemap(),
   ],
 });
